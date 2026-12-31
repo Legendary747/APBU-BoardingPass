@@ -1,0 +1,24 @@
+-- BoardingPass 1.0.0-beta.1 | UE4SS 4.x | TrashJet Steam Demo
+local Pilot=require("Pilot")
+local keys={
+    [Key.F8]="toggle", [Key.F5]="quick", [Key.F9]="quickload",
+    [Key.LEFT_MOUSE_BUTTON]="click", [Key.ESCAPE]="esc",
+    [Key.UP_ARROW]="up", [Key.DOWN_ARROW]="down", [Key.RETURN]="enter",
+}
+for code,action in pairs(keys) do
+    RegisterKeyBindAsync(code,function()
+        ExecuteInGameThread(function() Pilot.step(action) end)
+    end)
+end
+local pending=false
+LoopAsync(125,function()
+    if not pending then
+        pending=true
+        ExecuteInGameThread(function()
+            pending=false
+            Pilot.step()
+        end)
+    end
+    return false
+end)
+print("[BoardingPass] 1.0.0-beta.1 | F8 menu, F5 save, F9 load | Solo\n")

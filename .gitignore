@@ -1,0 +1,10 @@
+BoardingPass/Saves/*
+!BoardingPass/Saves/.gitkeep
+*.sav
+*.bak
+*.tmp
+*.log
+*.dll
+*.exe
+*.zip
+dist/
