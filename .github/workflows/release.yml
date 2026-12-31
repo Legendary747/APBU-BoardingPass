@@ -2,7 +2,7 @@ name: BoardingPass release
 on:
   push:
     branches: [main]
-    paths: [VERSION]
+    paths: [VERSION, .github/workflows/release.yml]
   workflow_dispatch:
 
 permissions:
@@ -12,9 +12,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+      - name: Clone and verify the triggering commit
+        run: |
+          git clone --single-branch --branch main "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - run: sudo apt-get update && sudo apt-get install -y lua5.3
       - run: lua5.3 tests/solo.lua
 
@@ -25,9 +26,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+      - name: Clone and verify the triggering commit
+        run: |
+          git clone --single-branch --branch main "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" .
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Package and publish a new version
         env:
           GH_TOKEN: ${{ github.token }}
@@ -41,8 +43,8 @@ jobs:
           grep -F "[BoardingPass] $version |" BoardingPass/Scripts/main.lua
           grep -F "version-${version/-/--}-" README.md
           if git ls-remote --exit-code origin "refs/tags/$tag"; then
-            echo "Tag $tag already exists. Refusing to overwrite."
-            exit 1
+            echo "Tag $tag already exists. Keeping the existing release."
+            exit 0
           fi
           archive="BoardingPass-$tag.zip"
           git archive -o "$archive" HEAD BoardingPass/Scripts BoardingPass/Saves/.gitkeep LICENSE README.md docs/BoardingPass.jpg CHANGELOG.md VERSION
