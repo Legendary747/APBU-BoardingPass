@@ -1,3 +1,4 @@
+local Cargo=require("Cargo")
 local D=require("FlightData")
 local UI=require("GateUI")
 local M={}
@@ -20,7 +21,9 @@ local function feedback(str)
     else S.toast=str;toastEnd=clock()+4 end
 end
 local function reset()
-    if S.open and current and D.valid(current.pc) then pcall(UI.focus,current,false) end
+    Cargo.reset()
+    -- The old controller can be stale during world teardown. Only close()
+    -- restores focus while we still have a live controller in the same world.
     S.open=false;S.ask=nil;S.notice=nil;S.toast=nil;S.hint=nil
     UI.clear()
     stable=nil;stableCount=0;lastAuto=nil;current=nil
@@ -145,6 +148,11 @@ local function run(action)
     end
     current=ctx
     if action then interact(ctx,action) else progress(ctx) end
+    if not action and S.auto then
+        local n,err=Cargo.tick(ctx,clock())
+        if err then feedback("行李记录已停用，请查看 UE4SS 日志。")
+        elseif n and not S.open and not S.toast then feedback("已记录 "..n.." 件行李的布局（仅记录，无法读回）") end
+    end
     UI.draw(ctx,S,action~=nil and action~="click" and S.open)
     if S.open or ctx.pc.bShowMouseCursor then UI.hover(ctx) end
 end

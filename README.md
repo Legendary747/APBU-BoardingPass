@@ -4,12 +4,15 @@
 
 **ALL PASSENGERS BUCKLE UP Demo** · 单人经营进度存档 / Single-player campaign saves
 
-[![Version](https://img.shields.io/badge/version-1.0.0--beta.1-126e82?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.1.0--alpha.1-126e82?style=flat-square)](CHANGELOG.md)
 [![UE4SS](https://img.shields.io/badge/UE4SS-4.0.0-5145a5?style=flat-square)](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square)
 [![MIT](https://img.shields.io/badge/license-MIT-26835d?style=flat-square)](LICENSE)
 
-[中文安装指南](#cn) · [English guide](#en) · [下载源码 / Download ZIP](https://github.com/Legendary747/APBU-BoardingPass/archive/refs/heads/main.zip) · [更新记录 / Changelog](CHANGELOG.md)
+**开发分支 · 行李布局仅记录，无法恢复行李或航线。**<br>
+**Development build · Cargo recording only. Cargo and route recovery are pending.**
+
+[上一版 / Previous beta](https://github.com/Legendary747/APBU-BoardingPass/releases/tag/v1.0.0-beta.1) · [中文安装指南](#cn) · [English guide](#en) · [下载源码 / Download ZIP](https://github.com/Legendary747/APBU-BoardingPass/archive/refs/heads/feature/cargo-route-restore.zip) · [更新记录 / Changelog](CHANGELOG.md)
 
 ![游戏内航班存档页，显示槽位、画面预览和经营数据 / In-game save slots with a scene preview and campaign details](docs/BoardingPass.jpg)
 
@@ -27,11 +30,15 @@
 
 ### 安装
 
-已测试 Steam Windows x64 Demo `v1.0.0-69052845`（Build `27809580`）。游戏更新后建议先用空槽测试。
+### 货舱记录实验
+
+先备份整个 `BoardingPass` 目录，用新开的单人测试局验证。开启每日自动存档，在起飞前固定行李并等待约三秒。连续两次采样一致且布局有变化时，Mod 会尝试写入 `Saves/cargo-day*.csv`。每次单独保存，文件会逐渐累积。关闭每日自动存档也会停止记录。详见 [实验版说明](INSTALL.txt)。
+
+当前分支仅通过模拟测试。上个 Beta 已测试 Steam Windows x64 Demo `v1.0.0-69052845`（Build `27809580`）。游戏更新后建议先用空槽测试。
 
 1. 退出游戏。在 Steam 库右键游戏，选择 **管理 → 浏览本地文件**，进入 `TrashJet\Binaries\Win64`。
 2. 下载 [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) 的标准发行包，解压到此处。确认 `dwmapi.dll` 和 `ue4ss` 目录与游戏的 Shipping 程序同级。已有可用的 UE4SS 可跳过，保留 `Mods\shared\UEHelpers`。
-3. 解压 [BoardingPass ZIP](https://github.com/Legendary747/APBU-BoardingPass/archive/refs/heads/main.zip)，打开最外层目录，只把里面的 **BoardingPass** 文件夹复制到 `ue4ss\Mods`。下载包不含加载器。
+3. 解压 [BoardingPass ZIP](https://github.com/Legendary747/APBU-BoardingPass/archive/refs/heads/feature/cargo-route-restore.zip)，打开最外层目录，只把里面的 **BoardingPass** 文件夹复制到 `ue4ss\Mods`。下载包不含加载器。
 4. 用文本编辑器打开 `ue4ss\Mods\mods.txt`，在文件开头单独加入 `BoardingPass : 1`，保留其他配置。若已有该行，直接改为启用。
 5. 从 Steam 启动，确认主菜单右上角出现 **航班存档**。若没有，按下方目录检查有无多套一层文件夹，再查看 `ue4ss\UE4SS.log` 中的 `[BoardingPass]`。
 
@@ -76,11 +83,15 @@ Save your campaign at the gate and resume from the main menu. BoardingPass uses 
 
 ### Installation
 
-Tested on Steam Windows x64 Demo `v1.0.0-69052845` (build `27809580`). Try an empty slot after game updates.
+### Cargo recording experiment
+
+Back up the full `BoardingPass` directory and start a fresh solo test. Enable daily autosave, secure luggage before takeoff and wait about three seconds. Two matching samples of a changed layout trigger a new `Saves/cargo-day*.csv` file. Files accumulate until removed. Turning off autosave also stops recording. CSV files cannot be loaded as saves.
+
+This branch has only been tested with simulated game state. The previous beta was tested on Steam Windows x64 Demo `v1.0.0-69052845` (build `27809580`). Try an empty slot after game updates.
 
 1. Close the game. In Steam, right-click the game → **Manage → Browse local files**. Open `TrashJet\Binaries\Win64`.
 2. Extract the standard [UE4SS v4.0.0 release](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) here. Both `dwmapi.dll` and the `ue4ss` folder should sit beside the Shipping executable. Skip this step if UE4SS already works. Keep `Mods\shared\UEHelpers` installed.
-3. Extract the [BoardingPass ZIP](https://github.com/Legendary747/APBU-BoardingPass/archive/refs/heads/main.zip). Open the outer folder and copy only **BoardingPass** into `ue4ss\Mods`. The loader is a separate download.
+3. Extract the [BoardingPass ZIP](https://github.com/Legendary747/APBU-BoardingPass/archive/refs/heads/feature/cargo-route-restore.zip). Open the outer folder and copy only **BoardingPass** into `ue4ss\Mods`. The loader is a separate download.
 4. Edit `ue4ss\Mods\mods.txt`. Add `BoardingPass : 1` on its own line at the top, or enable the existing entry. Keep the other entries intact.
 5. Launch through Steam. Look for **航班存档** in the top-right corner of the main menu. If missing, check for an extra folder level against the [directory tree](#安装) above. Look for `[BoardingPass]` in `ue4ss\UE4SS.log`.
 

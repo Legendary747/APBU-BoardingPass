@@ -32,9 +32,11 @@ function M.context()
     local name=world:GetFullName()
     if not name:find("/Game/TJ/Maps/L_",1,true) then return end
     if not obj("KismetSystemLibrary"):IsStandalone(world) or valid(world.NetDriver) then return end
-    local localPlayer=vp.GameInstance.LocalPlayers[1]
-    if not valid(localPlayer) then return end
-    local pc=localPlayer.PlayerController
+    -- Do not index LocalPlayers through the Lua array bridge during travel.
+    if not valid(vp.GameInstance) then return end
+    local gameplay=obj("GameplayStatics")
+    if not valid(gameplay) then return end
+    local pc=gameplay:GetPlayerController(world,0)
     if not valid(pc) then return end
     local ctx={w=world,pc=pc,gs=gs,id=world:GetAddress(),menu=name:find("/L_Menu.",1,true)~=nil}
     if ctx.menu then ctx.reason="选定存档后，点击主菜单的「单人机长」继续。"; return ctx end
