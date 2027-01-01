@@ -32,7 +32,7 @@ local function sample(ctx)
     for _,a in ipairs(FindAllOf("TJItem") or {}) do
         if Manifest.here(a,ctx,"TJItem") then
             local kind=int(a.Kind)
-            if kind>=20 and kind<=24 then
+            if kind>=20 and kind<=24 and a.CargoLot>=0 then
                 if D.valid(a.Holder) then return end
                 local id=table.concat({kind,int(a.CargoLot),int(a.Seed)},",")
                 if items[id] then unique=false end
@@ -109,7 +109,7 @@ local function plan(s)
         occupied=occupied | mask
         local target=table.concat({flag,cells,turned},",")
         if item.state~=target then
-            if mask==0 or flag~="1" or not item.state:match("^0,0,") then
+            if mask==0 or not item.state:match("^0,0,") then
                 return nil,"只可恢复未固定的行李，不会移动已固定物品。"
             end
             changes[#changes+1]={actor=item.actor,before=item.state,after=target}

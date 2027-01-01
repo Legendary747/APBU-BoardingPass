@@ -21,12 +21,12 @@ local function array(out,tag,items,keys,limit)
     end)
     assert(count==n,"incomplete "..tag)
 end
-function M.route(ctx)
+function M.route(ctx,a,slot)
     local gs=ctx.gs
-    local a=gs.Active
+    a=a or gs.Active
     local lines={
         row("run",ctx.p,"Day Cycle FlightsLeft"),
-        row("origin",gs,"SelectedContract HereBiome HereSky DaySky"),
+        row("origin,"..num(slot or gs.SelectedContract),gs,"HereBiome HereSky DaySky"),
         row("contract",a,"Seed Biome DistanceKm Danger PayMul RidgeX RidgeAlt bTame bNight Hour Sky SkyFrom SkyTo")
     }
     array(lines,"way",a.Way,"X Y",1024)
@@ -51,15 +51,20 @@ function M.observe(ctx)
     if scopeNow~=scope then M.clear();scope=scopeNow end
 end
 local function request(kind,crewArg,passengerArg)
-    if not scope then return end
     local ctx=require("FlightData").context()
     if not ctx or ctx.menu or not ctx.p or ctx.gs.bFired or ctx.gs.Phase>1 or ctx.gs.SelectedContract<0 then return end
     local crew,p=crewArg:get(),passengerArg:get()
-    if not M.here(crew,ctx,"TJCrew") or not M.here(p,ctx,"TJPassenger") then return end
+    if not M.here(crew,ctx,"TJCrew") then return end
     M.observe(ctx)
     if #history>=256 then overflow=true;return end
-    local entry=row("request,"..kind,p,"Arch LookSeed GateStage BagKind FreightLot")
-    history[#history+1]=entry
+    local entry
+    if M.here(p,ctx,"TJPassenger") then
+        entry=row("request,"..kind,p,"Arch LookSeed GateStage BagKind FreightLot")
+    elseif kind=="choose" and M.here(p,ctx,"TJStation") and
+        (p.Kind==24 or p.Kind==26 or p.Kind==35) then
+        entry=row("request,station",p,"Kind Index")
+    end
+    if entry then history[#history+1]=entry end
 end
 function M.hooks()
     local function install(name,kind)
@@ -72,7 +77,8 @@ function M.hooks()
     end
     local reject=install("ServerGateNo","reject")
     local freight=install("ServerGateFreight","freight")
-    M.incomplete=not (reject and freight)
+    local interact=install("ServerInteract","choose")
+    M.incomplete=not (reject and freight and interact)
 end
 function M.passengers(ctx)
     local gs=ctx.gs

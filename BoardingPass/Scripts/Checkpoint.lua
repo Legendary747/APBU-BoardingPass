@@ -22,7 +22,7 @@ local function stage(name,data)
 end
 function M.key(ctx)
     local p=ctx.p
-    return string.format("board-%d-%d-%d-%d",p.Cycle,p.Day,p.FlightsLeft,ctx.gs.Active.Seed)
+    return string.format("board-%d-%d-%d",p.Cycle,p.Day,p.FlightsLeft)
 end
 function M.load(key)
     for _,suffix in ipairs({".latest",".prev"}) do

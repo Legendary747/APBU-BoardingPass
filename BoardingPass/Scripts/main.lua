@@ -1,4 +1,4 @@
--- BoardingPass 1.1.0-alpha.2 | UE4SS 4.x | TrashJet Steam Demo
+-- BoardingPass 1.1.0-alpha.3 | UE4SS 4.x | TrashJet Steam Demo
 local Pilot=require("Pilot")
 require("Manifest").hooks()
 local keys={
@@ -22,4 +22,4 @@ LoopAsync(125,function()
     end
     return false
 end)
-print("[BoardingPass] 1.1.0-alpha.2 | F8 menu, F5 save, F9 load | Solo\n")
+print("[BoardingPass] 1.1.0-alpha.3 | F8 menu, F5 save, F9 load | Solo\n")

@@ -1,5 +1,12 @@
 # 更新记录 / Changelog
 
+## v1.1.0-alpha.3 (开发中 / Unreleased)
+
+- 选航线前按 F7 两次恢复登机流程。分别记录乘客放行和是否承运货物。<br>
+  Confirm F7 before selecting a flight to replay boarding. Passenger admission and freight acceptance are independent.
+- 核对座位、经营收入和生成的货物，最后恢复行李。重开后订单不兼容时会停止。<br>
+  Check seats, earnings and generated items before restoring baggage. Incompatible freight offers block replay.
+
 ## v1.1.0-alpha.2 (开发中 / Unreleased)
 
 - 选定航班后，在同一份记录中保存航点、天气、乘客、安检请求和行李，保留上一份可用记录。<br>

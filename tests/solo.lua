@@ -257,4 +257,101 @@ gs.SelectedContract=1
 a.CargoTie=nil
 local _,err=C.tick(ctx,40)
 check(err=="error" and Store.load(key)==target,"Isolate recorder failures")
+-- End-to-end recovery starts on an unselected contract, with a different roster.
+local dep=require("Departure")
+dep.reset()
+local function position() return {X=10,Y=20,Z=30} end
+local function actor(name,id,t)
+    t.kind="/Script/TrashJet."..name
+    t.GetWorld=function()return w end
+    t.K2_GetActorLocation=position
+    obj(t)
+    t.GetAddress=function()return id end
+    return t
+end
+local board=actor("TJStation",81,{Kind=23,Index=0})
+local function str(s)return {ToString=function()return s end} end
+local freight=actor("TJStation",82,{Kind=26,Index=0,State=0,Label=str("Fragile"),Price=150,Aux=3})
+local function guest(id)
+    local guest=actor("TJPassenger",id,{Arch=3,LookSeed=id,FreightLot=0,GateStage=0,PState=0,
+        FareOverride=55,bSelected=false,DisplayName=str("Guest "..id),SeatIndex=-1})
+    guest.OnRep_Arch=function(self)
+        if type(self.DisplayName)=="string" then self.DisplayName=str(self.DisplayName) end
+    end
+    return guest
+end
+local function baggage(id)
+    local x=actor("TJItem",id,bag(id,22))
+    x.CargoLot=50;x.OnRep_Kind=function()end
+    loose(x)
+    return x
+end
+local first=guest(100)
+local suitcase=baggage(7)
+local market={TJPassenger={first},TJStation={board,freight},TJItem={suitcase}}
+function FindAllOf(k)return market[k] end
+gs.Contracts=array{gs.Active}
+gs.Phase=0;gs.SelectedContract=-1;gs.bGateOpen=false;gs.SeatsTaken=0
+local pawn=actor("TJCrew",80,{})
+pc.Pawn=pawn
+ctx=D.context()
+dep.tick(ctx,1,true)
+gs.Phase=1;gs.SelectedContract=0;gs.bGateOpen=true;gs.SeatsTaken=1
+first.PState=3;first.bSelected=true;first.GateStage=3;first.SeatIndex=8
+suitcase.CargoTie.Cells=2
+dep.tick(ctx,2,true)
+check(dep.tick(ctx,3,true),"Capture a resolved departure")
+local prefix=Store.key(ctx).."-departure"
+local record=Store.load(prefix)
+check(record:find("offer,yes",1,true) and record:find("item,22,50,7,2,0,0",1,true),"Persist tied bag even with bSecured false")
+local replacement=guest(200)
+market.TJPassenger={replacement}
+market.TJItem={}
+gs.Phase=0;gs.SelectedContract=-1;gs.bGateOpen=false;gs.SeatsTaken=0
+gs.Active.Seed=900;gs.Active.Way[1].Y=88
+ctx=D.context()
+function pawn:ServerInteract(x)
+    if x==board then
+        if gs.SelectedContract==-1 then gs.SelectedContract=0
+        else
+            gs.Phase=1;gs.bGateOpen=true;gs.bCheckingPassports=true;gs.GatePax=replacement
+            replacement.GateStage=2;gs.bGateFreight=true
+        end
+    else
+        assert(x==replacement and not gs.bGateFreight)
+        gs.SeatsTaken=1;gs.GatePax=nil;gs.bCheckingPassports=false
+        x.bSelected=true;x.GateStage=3;x.PState=2;x.SeatIndex=8
+    end
+end
+function pawn:ServerGateFreight(x)assert(x==replacement);gs.bGateFreight=false end
+dep.reset()
+local original=record
+local mismatch=record:gsub(",8,0\nitem",",8,1\nitem")
+Store.store(prefix,mismatch,901,true)
+freight.Label=str("Different job")
+dep.start(ctx,4);dep.start(ctx,5)
+check(gs.SelectedContract==-1 and replacement.LookSeed==200,"Reject incompatible paid order before any changes")
+Store.store(prefix,original,902,true)
+dep.start(ctx,6)
+check(gs.SelectedContract==-1,"No route change until confirmation")
+dep.start(ctx,7)
+check(gs.SelectedContract==0 and gs.Active.Seed==359 and gs.Active.Way[1].Y==2,"Restore contract and waypoints before opening gate")
+check(replacement.LookSeed==100 and replacement.DisplayName:ToString()=="Guest 100","Restore original offered passenger")
+dep.tick(ctx,8,true)
+check(gs.bCheckingPassports and gs.SeatsTaken==0,"Wait for engine to open the gate")
+dep.tick(ctx,9,true)
+check(not gs.bGateFreight and gs.SeatsTaken==0,"Decline shipment separately before admitting guest")
+dep.tick(ctx,10,true)
+check(gs.SeatsTaken==1 and dep.busy(),"Wait for seating and luggage generation")
+local freshBag=baggage(9)
+market.TJItem={freshBag}
+dep.tick(ctx,11,true)
+check(freshBag.CargoTie.Cells==0,"Do not move baggage during boarding")
+replacement.PState=3
+dep.tick(ctx,12,true)
+check(not dep.busy() and freshBag.Seed==7 and freshBag.CargoTie.Cells==2,"Finish only after seating and matching baggage")
+freshBag.CargoTie.Cells=4
+dep.tick(ctx,13,true)
+dep.tick(ctx,14,true)
+check(Store.load(prefix):find("item,22,50,7,4,0,0",1,true),"Continue saving new ties after recovery")
 print("PASS",n)

@@ -4,13 +4,13 @@
 
 **ALL PASSENGERS BUCKLE UP Demo** · 单人经营进度存档 / Single-player campaign saves
 
-[![Version](https://img.shields.io/badge/version-1.1.0--alpha.2-126e82?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.1.0--alpha.3-126e82?style=flat-square)](CHANGELOG.md)
 [![UE4SS](https://img.shields.io/badge/UE4SS-4.0.0-5145a5?style=flat-square)](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square)
 [![MIT](https://img.shields.io/badge/license-MIT-26835d?style=flat-square)](LICENSE)
 
-**开发分支 · F7 实验性回写行李固定状态。航线与乘客仍需重新匹配。**<br>
-**Development build · F7 tests cargo ties on matching flights. Route and passenger recreation are pending.**
+**开发分支 · 实验性单人登机恢复。先还原航线和安检选择，再放回已固定行李。**<br>
+**Development build · Experimental solo recovery replays boarding before restoring secured luggage.**
 
 [上一版 / Previous beta](https://github.com/Legendary747/APBU-BoardingPass/releases/tag/v1.0.0-beta.1) · [中文安装指南](#cn) · [English guide](#en) · [下载源码 / Download ZIP](https://github.com/Legendary747/APBU-BoardingPass/archive/refs/heads/feature/cargo-route-restore.zip) · [更新记录 / Changelog](CHANGELOG.md)
 
@@ -28,15 +28,18 @@
 
 **常规经营存档仅限单人机长，在登机口选择航班前使用。** 菜单不会暂停游戏。存档记录天数、资金、配额轮次、目标与完成金额、剩余航班、机体升级和救援绳数量。航线、天气、场景、角色位置、乘客、物品和飞行状态不会恢复。
 
-### 货舱恢复实验
+### 登机恢复实验 · F7
 
-备份整个 `BoardingPass` 目录，用新的单人测试局验证。启用每日自动存档，在选好航班后等待两次相同的采样。航线、乘客、安检和行李记录会写到 `Saves/board-*.csv`，文件会逐渐累积。关闭自动存档会停止采样。
+1. 备份整个 `BoardingPass`。开单人测试局，开启每日自动存档，在选航线前手动保存经营进度。购置物品后请重新保存。
+2. 正常选航线、完成全部安检，再装载并固定行李。停手约三秒，等「已保存登机记录」提示。记录单独保存在 `Saves/board-*-departure-*.csv`，只保留最新和上一次的快捷索引，历史文件会累积。
+3. 在新单人局先读取对应的经营档。**不要选航线**，靠近航线面板按 **F7** 查看人数和货物数，五秒内再按一次确认。留在安检台附近，等待游戏放行、生成货物和安排乘客入座。期间请勿手动操作闸口。
+4. 核对货舱。只有已固定的物品恢复格位。散落物品不恢复原坐标。已选航线时 F7 仅检查旧布局，无法重建整班。
 
-再次进入同一航班，安检空闲、手上没有行李时按 **F7** 检查上次进局的记录。匹配时五秒内再按 **F7** 尝试回写。只处理能唯一匹配且尚未固定的行李。新局的航线、乘客、安检和物品可能不同，此时不会回写。**无法重建航线或乘客，未验证实际摆放和结算。** 详见 [实验版说明](INSTALL.txt)。
+**限制**　候选人数、航点数、天气区域数量或已接受的付费订单不匹配时，恢复可能被阻止。中途失败会保留旧档，但已发生的登机操作无法全部撤销，请退出测试局。中途安检、飞行中续玩和联机均不支持。详见 [测试说明](INSTALL.txt)。
 
 ### 安装
 
-当前分支仅通过模拟测试。上个 Beta 已测试 Steam Windows x64 Demo `v1.0.0-69052845`（Build `27809580`）。游戏更新后建议先用空槽测试。
+已在隔离单人局验证首日普通行李的跨局恢复。测试环境为 Steam Windows x64 Demo `v1.0.0-69052845`（Build `27809580`）。游戏更新后建议先用空槽测试。
 
 1. 退出游戏。在 Steam 库右键游戏，选择 **管理 → 浏览本地文件**，进入 `TrashJet\Binaries\Win64`。
 2. 下载 [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) 的标准发行包，解压到此处。确认 `dwmapi.dll` 和 `ue4ss` 目录与游戏的 Shipping 程序同级。已有可用的 UE4SS 可跳过，保留 `Mods\shared\UEHelpers`。
@@ -56,6 +59,10 @@ TrashJet/Binaries/Win64/
             ├── Scripts/FlightData.lua
             ├── Scripts/GateUI.lua
             ├── Scripts/Pilot.lua
+            ├── Scripts/Departure.lua
+            ├── Scripts/Manifest.lua
+            ├── Scripts/Checkpoint.lua
+            ├── Scripts/Cargo.lua
             └── Saves/
 ```
 
@@ -83,15 +90,18 @@ Save your campaign at the gate and resume from the main menu. BoardingPass uses 
 
 **Campaign saves only work in solo mode at the gate before selecting a flight.** Opening the menu leaves the game running. Saves include the day, money, quota cycle, target, earnings, flights left, aircraft upgrades and rescue lines. Routes, weather, the scene, player position, passengers, items and live flight state are excluded.
 
-### Experimental cargo recovery
+### Experimental boarding recovery · F7
 
-Back up `BoardingPass` and use a fresh solo test run. With autosave enabled, select a flight and let two consecutive samples agree. Route, passenger, gate and cargo data go to `Saves/board-*.csv`. These files accumulate. Disabling autosave stops sampling.
+1. Back up `BoardingPass`. Enable autosave in a solo test run. Save the campaign after purchases and before picking a flight.
+2. Select a route, finish every inspection and secure luggage. Wait about three seconds for **已保存登机记录** (boarding checkpoint saved). Separate `Saves/board-*-departure-*.csv` files accumulate with pointers to the latest and previous snapshots.
+3. In a new solo game, load the matching campaign. **Before selecting a route**, stand near the flight panel and press **F7**. Check the passenger and cargo counts. Press again within five seconds to confirm. Stay near the desk while the game processes inspections, generates cargo and seats passengers. Leave the gate controls alone during recovery.
+4. Check the hold. Secured items recover their cells. Loose items keep their new positions. After selecting a flight, F7 only checks the earlier layout.
 
-Re-enter the same flight with empty hands and no inspection underway. Press **F7** to check the previous session. Press **F7** again within five seconds to try restoring ties on uniquely matched loose luggage. A different route, roster, inspection record or item set blocks recovery. **The mod cannot recreate flights or passengers. Physical placement and payout have not been verified.**
+A different roster size, waypoint count, weather array length or accepted freight offer may block recovery. If replay stops midway, exit the test run. The old file remains available, but boarding actions may have already happened. Mid-inspection, in-flight and multiplayer recovery are unsupported.
 
 ### Installation
 
-This branch has only been tested with simulated game state. The previous beta was tested on Steam Windows x64 Demo `v1.0.0-69052845` (build `27809580`). Try an empty slot after game updates.
+Day 1 passenger baggage recovery was exercised in isolated solo levels on Steam Windows x64 Demo `v1.0.0-69052845` (build `27809580`). Try an empty slot after game updates.
 
 1. Close the game. In Steam, right-click the game → **Manage → Browse local files**. Open `TrashJet\Binaries\Win64`.
 2. Extract the standard [UE4SS v4.0.0 release](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) here. Both `dwmapi.dll` and the `ue4ss` folder should sit beside the Shipping executable. Skip this step if UE4SS already works. Keep `Mods\shared\UEHelpers` installed.
