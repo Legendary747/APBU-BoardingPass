@@ -172,10 +172,26 @@ local names={"Seed","Biome","DistanceKm","Danger","PayMul","RidgeX","RidgeAlt","
 local function prepare(ctx,s)
     local list=offers(ctx)
     if #list~=#s.people then return nil,"本局候选乘客数量不同。" end
+    -- Translate only the parsed snapshot. The engine owns live order indices.
+    local remap,used={},{}
     for i,p in ipairs(s.people) do
         local v=list[i]
-        if p.ship and (not p.yes or v.a.FreightLot~=p.lot or v.label~=p.label or p.label=="-") then
-            return nil,"第 "..i.." 位乘客的货运订单不同，未改动本局。"
+        local live=v.a.FreightLot
+        if p.ship then
+            if not p.yes or p.lot<0 or live<0 or live>=50 or v.label~=p.label or p.label=="-" then
+                return nil,"第 "..i.." 位乘客的货运订单不同，未改动本局。"
+            end
+            if remap[p.lot] or used[live] then return nil,"货运订单对应关系不唯一。" end
+            remap[p.lot]=live
+            used[live]=true
+        end
+        p.lot=live
+        p.label=v.label
+    end
+    for _,item in ipairs(s.items) do
+        if item.lot~=50 then
+            if not remap[item.lot] then return nil,"货物缺少对应的承运订单。" end
+            item.lot=remap[item.lot]
         end
     end
     local board

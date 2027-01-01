@@ -354,4 +354,31 @@ freshBag.CargoTie.Cells=4
 dep.tick(ctx,13,true)
 dep.tick(ctx,14,true)
 check(Store.load(prefix):find("item,22,50,7,4,0,0",1,true),"Continue saving new ties after recovery")
+-- Same freight offer at the same desk, now assigned lot 1 instead of 0.
+dep.reset()
+gs.Phase=0;gs.SelectedContract=-1;gs.bGateOpen=false;gs.SeatsTaken=0
+replacement=guest(201);replacement.FreightLot=1
+market.TJPassenger={replacement};market.TJItem={}
+freight.Index=1;freight.Label=str("Fragile");freight.State=0
+ctx=D.context()
+local paid=mismatch:gsub("item,22,50,7","item,22,0,7")
+Store.store(prefix,paid:gsub("item,22,0,7","item,22,2,7"),903,true)
+dep.start(ctx,20);dep.start(ctx,21)
+check(gs.SelectedContract==-1,"Block orphaned freight before selecting a route")
+Store.store(prefix,paid,904,true)
+local oldInteract=pawn.ServerInteract
+function pawn:ServerInteract(x)
+    if x==board then return oldInteract(self,x) end
+    assert(x==replacement and gs.bGateFreight and x.FreightLot==1)
+    freight.State=1;gs.SeatsTaken=1;gs.GatePax=nil;gs.bCheckingPassports=false
+    x.bSelected=true;x.GateStage=3;x.PState=3;x.SeatIndex=8
+end
+dep.start(ctx,22);dep.start(ctx,23)
+check(dep.busy() and gs.SelectedContract==0,"Accept matching order in a different lot")
+dep.tick(ctx,24,true);dep.tick(ctx,25,true)
+local crate=baggage(18);crate.CargoLot=1;market.TJItem={crate}
+dep.tick(ctx,26,true)
+check(not dep.busy() and crate.CargoTie.Cells==2 and crate.CargoLot==1 and crate.Seed==18,"Restore ties without replacing native freight")
+dep.tick(ctx,27,true);dep.tick(ctx,28,true)
+check(Store.load(prefix):find("item,22,1,18,2,0,0",1,true),"Resave using the new cargo lot")
 print("PASS",n)
