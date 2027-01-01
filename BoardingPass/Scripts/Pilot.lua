@@ -1,3 +1,5 @@
+local Cargo=require("Cargo")
+local Departure=require("Departure")
 local D=require("FlightData")
 local UI=require("GateUI")
 local M={}
@@ -20,7 +22,10 @@ local function feedback(str)
     else S.toast=str;toastEnd=clock()+4 end
 end
 local function reset()
-    if S.open and current and D.valid(current.pc) then pcall(UI.focus,current,false) end
+    Cargo.reset()
+    Departure.reset()
+    -- The old controller can be stale during world teardown. Only close()
+    -- restores focus while we still have a live controller in the same world.
     S.open=false;S.ask=nil;S.notice=nil;S.toast=nil;S.hint=nil
     UI.clear()
     stable=nil;stableCount=0;lastAuto=nil;current=nil
@@ -71,6 +76,16 @@ local function choose(ctx,i)
     else feedback(ctx.reason) end
 end
 local function interact(ctx,id)
+    if id=="cargo" then
+        if S.open then feedback("先按 F8 关闭菜单再操作。")
+        elseif not ctx.menu and ctx.gs.SelectedContract==-1 then
+            local ok,msg=pcall(Departure.start,ctx,clock())
+            if not ok then print("[BoardingPass] Departure: "..tostring(msg).."\n") end
+            feedback(ok and msg or "经营进度或记录不匹配，请核对原经营档。")
+        elseif Departure.busy() then feedback("正在恢复登机流程，请等待。")
+        else feedback(Cargo.restore(ctx,clock())) end
+        return
+    end
     if id=="click" then id=UI.hover(ctx) end
     if not id then return end
     if id=="toggle" or id=="open" or id=="close" then
@@ -145,6 +160,16 @@ local function run(action)
     end
     current=ctx
     if action then interact(ctx,action) else progress(ctx) end
+    if not action then
+        local ok,msg=pcall(Departure.tick,ctx,clock(),S.auto)
+        if ok and msg then feedback(msg)
+        elseif not ok then print("[BoardingPass] Departure: "..tostring(msg).."\n") end
+    end
+    if not action and S.auto and not Departure.busy() then
+        local n,err=Cargo.tick(ctx,clock())
+        if err then feedback("行李记录已停用，请查看 UE4SS 日志。")
+        elseif n and not S.open and not S.toast then feedback("已记录 "..n.." 件行李，F7 检查上次布局。") end
+    end
     UI.draw(ctx,S,action~=nil and action~="click" and S.open)
     if S.open or ctx.pc.bShowMouseCursor then UI.hover(ctx) end
 end

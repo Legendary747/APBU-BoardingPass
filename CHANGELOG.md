@@ -1,5 +1,28 @@
 # 更新记录 / Changelog
 
+## v1.1.0-alpha.3 (开发中 / Unreleased)
+
+- 选航线前按 F7 两次恢复登机流程。分别记录乘客放行和是否承运货物。<br>
+  Confirm F7 before selecting a flight to replay boarding. Passenger admission and freight acceptance are independent.
+- 核对座位、经营收入和生成的货物，最后恢复行李。重开后订单不兼容时会停止。<br>
+  Check seats, earnings and generated items before restoring baggage. Incompatible freight offers block replay.
+
+## v1.1.0-alpha.2 (开发中 / Unreleased)
+
+- 选定航班后，在同一份记录中保存航点、天气、乘客、安检请求和行李，保留上一份可用记录。<br>
+  Capture route, weather, passengers, gate requests and cargo together. Keep the previous usable checkpoint.
+- F7 双确认，仅在记录匹配时尝试回写行李固定字段。尚未实机验证，不能重建航班或乘客。<br>
+  Double-confirm with F7 to try applying matching cargo ties. No in-game validation or route and passenger recreation yet.
+
+## v1.1.0-alpha.1 (开发中 / Unreleased)
+
+- 记录行李类型、批次、格位、固定和转向状态，以及航班合同索引与航线种子。<br>
+  Record luggage type, lot, cells, fastening and orientation alongside the contract index and route seed.
+- 使用当前世界的控制器查询，避开跨场景时直接访问玩家数组。崩溃修复效果仍待实机验证。<br>
+  Look up the controller through the current world to avoid indexing the player array during travel. In-game crash verification is pending.
+- 仍使用 BP1 经营存档。行李和航线恢复尚未实现。<br>
+  Campaign saves still use BP1. Cargo and route restoration are pending.
+
 ## v1.0.0-beta.1
 
 首个公开测试版，面向 Steam Demo Build 27809580 单人模式。
