@@ -74,6 +74,11 @@ local function choose(ctx,i)
     else feedback(ctx.reason) end
 end
 local function interact(ctx,id)
+    if id=="cargo" then
+        if S.open then feedback("先按 F8 关闭菜单再操作。")
+        else feedback(Cargo.restore(ctx,clock())) end
+        return
+    end
     if id=="click" then id=UI.hover(ctx) end
     if not id then return end
     if id=="toggle" or id=="open" or id=="close" then
@@ -151,7 +156,7 @@ local function run(action)
     if not action and S.auto then
         local n,err=Cargo.tick(ctx,clock())
         if err then feedback("行李记录已停用，请查看 UE4SS 日志。")
-        elseif n and not S.open and not S.toast then feedback("已记录 "..n.." 件行李的布局（仅记录，无法读回）") end
+        elseif n and not S.open and not S.toast then feedback("已记录 "..n.." 件行李，F7 检查上次布局。") end
     end
     UI.draw(ctx,S,action~=nil and action~="click" and S.open)
     if S.open or ctx.pc.bShowMouseCursor then UI.hover(ctx) end

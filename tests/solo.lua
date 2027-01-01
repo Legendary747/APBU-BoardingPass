@@ -116,49 +116,145 @@ local C=require("Cargo")
 C.reset()
 local function bag(id,k)
     return obj{kind="/Script/TrashJet.TJItem",Kind=k,GetWorld=function()return w end,Seed=id,
-               CargoLot=3,bSecured=true,CargoTie={Cells=id,bTurned=false}}
+               CargoLot=3,bSecured=true,CargoTie={Cells=id,bTurned=false},
+               OnRep_CargoTie=function()end,OnRep_Secured=function()end}
+end
+local function array(t)
+    function t:ForEach(fn)
+        for i,v in ipairs(self) do fn(i,{get=function()return v end}) end
+    end
+    return t
 end
 local a,b,tool=bag(1,20),bag(2,22),bag(4,1)
+tool.bSecured=false;tool.CargoTie.Cells=0
 local items={a,b,tool}
-function FindAllOf(class) assert(class=="TJItem");return items end
+local person=obj{kind="/Script/TrashJet.TJPassenger",GetWorld=function()return w end,
+    Arch=1,LookSeed=17,PState=3,bSelected=true,GateStage=2,SeatIndex=1,BagKind=20,FreightLot=3,FareOverride=-1}
+local pax={person}
+function FindAllOf(class)
+    if class=="TJPassenger" then return pax end
+    assert(class=="TJItem")
+    return items
+end
+gs.Active={Seed=359,Biome=1,DistanceKm=11.5,Danger=1,PayMul=1.5,RidgeX=1,RidgeAlt=30,bTame=0,
+    bNight=1,Hour=22,Sky=2,SkyFrom=1,SkyTo=3,
+    Way=array{{X=1,Y=2},{X=3,Y=4}},Cells=array{{X=8,Y=9,R=5,Type=2,Power=0.25}}}
+gs.HereBiome=0;gs.HereSky=1;gs.DaySky=3;gs.SelectedContract=1
+gs.Phase=1;gs.bGateOpen=true;gs.bCheckingPassports=false;gs.bGateFreight=false;gs.SeatsTaken=1
 local ctx=D.context()
-gs.Active={Seed=359}
-gs.Phase=1
+local Store=require("Checkpoint")
+local key=Store.key(ctx)
 local function files()
-    local count,found=0
-    for name,val in pairs(disk) do
-        if name:match("%.csv$") then count=count+1;found=val end
-    end
-    return count,found
+    local count=0
+    for name in pairs(disk) do if name:match("%.csv$") then count=count+1 end end
+    return count
 end
 C.tick(ctx,1)
 check(files()==0,"No transient snapshot")
 items={tool,b,a}
 check(C.tick(ctx,2)==2,"Stable cargo independent of actor order")
-local count,old=files()
-check(count==1 and old:find("SuitcaseA,3,1,1,1,0",1,true),"Capture cells and lot")
+local old,filename=Store.load(key)
+check(old and old:find("20,3,1,1,1,0",1,true),"Capture cells and lot")
+check(old:find("way,1,2\nway,3,4\nweather,8,9,5,2,0.25",1,true),"Ordered route and weather")
+check(old:find("pax,1,17,3,1,2,1,20,3,-1,0",1,true),"Capture seated passenger and freight")
 C.tick(ctx,3)
 check(files()==1,"No duplicate write")
 a.CargoTie.bTurned=true
 C.tick(ctx,4); C.tick(ctx,5)
-check(files()==2 and disk["ue4ss/Mods/BoardingPass/Saves/cargo-day1-2-0.csv"]==old,"Preserve old layout on rotation")
+local target,newfile=Store.load(key)
+check(files()==2 and target~=old,"Rotation recorded")
+local root="ue4ss/Mods/BoardingPass/Saves/"
+local raw=disk[root..newfile]
+disk[root..newfile]=raw.."!"
+check(Store.load(key)==old,"Recover previous record after corruption")
+disk[root..newfile]=raw
 items={}
 C.tick(ctx,6);C.tick(ctx,7)
-check(files()==2,"Empty hold never replaces record")
-items={a}
+check(files()==3 and Store.load(key)==target,"Empty layout preserves old cargo")
 gs.Phase=3
 C.tick(ctx,8);C.tick(ctx,9)
-check(files()==2,"Never scan in cruise")
+check(files()==3,"Never scan in cruise")
 gs.Phase=1
+items={a,b}
 a.Holder=obj{}
 C.tick(ctx,10);C.tick(ctx,11)
-check(files()==2,"Skip handoff")
+check(files()==3,"Skip handoff")
 a.Holder=nil
 a.GetWorld=function()return nil end
-C.tick(ctx,12);C.tick(ctx,13)
-check(files()==2,"Skip stale world")
+C.tick(ctx,12)
+check(files()==3,"Skip stale world")
 a.GetWorld=function()return w end
+C.reset()
+local function loose(x) x.bSecured=false;x.CargoTie={Cells=0,bTurned=false} end
+loose(a);loose(b)
+local function try()
+    C.restore(ctx,20)
+    return C.restore(ctx,21)
+end
+person.LookSeed=42;try()
+check(not a.bSecured and not b.bSecured,"Same seat with a different passenger")
+person.LookSeed=17;person.FreightLot=2;try()
+check(not a.bSecured,"Different freight choice")
+person.FreightLot=3
+gs.Active.Way[1].Y=9;try()
+check(not a.bSecured,"Same seed, different route")
+gs.Active.Way[1].Y=2
+gs.bCheckingPassports=true;gs.GatePax=person;try()
+check(not a.bSecured,"No writes during passport check")
+C.tick(ctx,22);C.tick(ctx,23)
+local inspected=false
+for name,data in pairs(disk) do
+    if name:match("%.csv$") and data:find("pax,1,17,3,1,2,1,20,3,-1,1",1,true) then inspected=true end
+end
+check(inspected and Store.load(key)==target,"Save active gate passenger before luggage")
+gs.bCheckingPassports=false;gs.GatePax=nil
+pax={person,person};try()
+check(not a.bSecured,"Ambiguous passenger identities")
+pax={person}
+tool.bSecured=true;items={a,b,tool};try()
+check(not a.bSecured,"Other secured freight blocks placement")
+items={a,b}
+gs.Phase=3;try();check(not a.bSecured,"Cruise restore refused")
+gs.Phase=1
+solo=false;try();check(not a.bSecured,"Multiplayer restore refused")
+solo=true
+C.restore(ctx,30)
+check(not a.bSecured,"First request only previews")
+C.restore(ctx,36)
+check(not a.bSecured,"Stale confirmation rejected")
+b.OnRep_Secured=function(self) if self.bSecured then error("simulated failure") end end
+C.restore(ctx,37)
+check(not a.bSecured and not b.bSecured and a.CargoTie.Cells==0 and b.CargoTie.Cells==0,"Rollback on notification failure")
+b.OnRep_Secured=function()end
+try()
+check(a.bSecured and b.bSecured and a.CargoTie.Cells==1 and a.CargoTie.bTurned and b.CargoTie.Cells==2,"Reapply matching cargo ties")
+local count=files()
+try()
+check(files()==count,"Repeat request is a no-op")
+local H=require("Manifest")
+local hooks={}
+function RegisterHook(name,fn) hooks[name]=fn end
+H.hooks()
+local crew=obj{kind="/Script/TrashJet.TJCrew",GetWorld=function()return w end}
+local function event(name)
+    hooks["/Script/TrashJet.TJCrew:"..name]({get=function()return crew end},{get=function()return person end})
+end
+event("ServerGateFreight")
+event("ServerGateNo")
+local log=H.passengers(ctx)
+check(log:find("request,freight,1,17",1,true) and log:find("request,reject,1,17",1,true),"Capture explicit gate requests separately")
+pax={};gs.SeatsTaken=0
+check(H.passengers(ctx):find("request,reject",1,true),"Retain request after departure")
+gs.SeatsTaken=1;pax={person}
+C.reset()
+H.observe(ctx)
+solo=false;event("ServerGateNo");solo=true
+check(not H.passengers(ctx):find("request,",1,true),"Ignore multiplayer gate requests")
+event("ServerGateNo")
+gs.SelectedContract=2;H.observe(ctx)
+check(not H.passengers(ctx):find("request,",1,true),"Discard history on contract change")
+gs.SelectedContract=1
 a.CargoTie=nil
-local _,err=C.tick(ctx,14)
-check(err=="error" and files()==2,"Isolate recorder failures")
+local _,err=C.tick(ctx,40)
+check(err=="error" and Store.load(key)==target,"Isolate recorder failures")
 print("PASS",n)

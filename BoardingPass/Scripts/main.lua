@@ -1,7 +1,8 @@
--- BoardingPass 1.1.0-alpha.1 | UE4SS 4.x | TrashJet Steam Demo
+-- BoardingPass 1.1.0-alpha.2 | UE4SS 4.x | TrashJet Steam Demo
 local Pilot=require("Pilot")
+require("Manifest").hooks()
 local keys={
-    [Key.F8]="toggle", [Key.F5]="quick", [Key.F9]="quickload",
+    [Key.F7]="cargo", [Key.F8]="toggle", [Key.F5]="quick", [Key.F9]="quickload",
     [Key.LEFT_MOUSE_BUTTON]="click", [Key.ESCAPE]="esc",
     [Key.UP_ARROW]="up", [Key.DOWN_ARROW]="down", [Key.RETURN]="enter",
 }
@@ -21,4 +22,4 @@ LoopAsync(125,function()
     end
     return false
 end)
-print("[BoardingPass] 1.1.0-alpha.1 | F8 menu, F5 save, F9 load | Solo\n")
+print("[BoardingPass] 1.1.0-alpha.2 | F8 menu, F5 save, F9 load | Solo\n")

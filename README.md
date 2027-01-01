@@ -4,13 +4,13 @@
 
 **ALL PASSENGERS BUCKLE UP Demo** · 单人经营进度存档 / Single-player campaign saves
 
-[![Version](https://img.shields.io/badge/version-1.1.0--alpha.1-126e82?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.1.0--alpha.2-126e82?style=flat-square)](CHANGELOG.md)
 [![UE4SS](https://img.shields.io/badge/UE4SS-4.0.0-5145a5?style=flat-square)](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square)
 [![MIT](https://img.shields.io/badge/license-MIT-26835d?style=flat-square)](LICENSE)
 
-**开发分支 · 行李布局仅记录，无法恢复行李或航线。**<br>
-**Development build · Cargo recording only. Cargo and route recovery are pending.**
+**开发分支 · F7 实验性回写行李固定状态。航线与乘客仍需重新匹配。**<br>
+**Development build · F7 tests cargo ties on matching flights. Route and passenger recreation are pending.**
 
 [上一版 / Previous beta](https://github.com/Legendary747/APBU-BoardingPass/releases/tag/v1.0.0-beta.1) · [中文安装指南](#cn) · [English guide](#en) · [下载源码 / Download ZIP](https://github.com/Legendary747/APBU-BoardingPass/archive/refs/heads/feature/cargo-route-restore.zip) · [更新记录 / Changelog](CHANGELOG.md)
 
@@ -26,13 +26,15 @@
 
 在登机口保存经营进度，下次从主菜单选档继续。菜单使用游戏内的 Unreal UMG 控件，界面为简体中文。每个槽位显示保存时间、经营数据和 640 × 360 场景预览。预览生成失败时仍会尝试保存数据。
 
-**仅限单人机长，在登机口选择航班前使用。** 菜单不会暂停游戏。存档记录天数、资金、配额轮次、目标与完成金额、剩余航班、机体升级和救援绳数量。航线、天气、场景、角色位置、乘客、物品和飞行状态不会恢复。
+**常规经营存档仅限单人机长，在登机口选择航班前使用。** 菜单不会暂停游戏。存档记录天数、资金、配额轮次、目标与完成金额、剩余航班、机体升级和救援绳数量。航线、天气、场景、角色位置、乘客、物品和飞行状态不会恢复。
+
+### 货舱恢复实验
+
+备份整个 `BoardingPass` 目录，用新的单人测试局验证。启用每日自动存档，在选好航班后等待两次相同的采样。航线、乘客、安检和行李记录会写到 `Saves/board-*.csv`，文件会逐渐累积。关闭自动存档会停止采样。
+
+再次进入同一航班，安检空闲、手上没有行李时按 **F7** 检查上次进局的记录。匹配时五秒内再按 **F7** 尝试回写。只处理能唯一匹配且尚未固定的行李。新局的航线、乘客、安检和物品可能不同，此时不会回写。**无法重建航线或乘客，未验证实际摆放和结算。** 详见 [实验版说明](INSTALL.txt)。
 
 ### 安装
-
-### 货舱记录实验
-
-先备份整个 `BoardingPass` 目录，用新开的单人测试局验证。开启每日自动存档，在起飞前固定行李并等待约三秒。连续两次采样一致且布局有变化时，Mod 会尝试写入 `Saves/cargo-day*.csv`。每次单独保存，文件会逐渐累积。关闭每日自动存档也会停止记录。详见 [实验版说明](INSTALL.txt)。
 
 当前分支仅通过模拟测试。上个 Beta 已测试 Steam Windows x64 Demo `v1.0.0-69052845`（Build `27809580`）。游戏更新后建议先用空槽测试。
 
@@ -79,13 +81,15 @@ TrashJet/Binaries/Win64/
 
 Save your campaign at the gate and resume from the main menu. BoardingPass uses native Unreal UMG widgets. **The in-game UI is in Simplified Chinese.** Each slot shows a timestamp, campaign details and a 640 × 360 preview. If preview capture fails, the mod still tries to save your progress.
 
-**Single player only, at the gate before selecting a flight.** Opening the menu leaves the game running. Saves include the day, money, quota cycle, target, earnings, flights left, aircraft upgrades and rescue lines. Routes, weather, the scene, player position, passengers, items and live flight state are excluded.
+**Campaign saves only work in solo mode at the gate before selecting a flight.** Opening the menu leaves the game running. Saves include the day, money, quota cycle, target, earnings, flights left, aircraft upgrades and rescue lines. Routes, weather, the scene, player position, passengers, items and live flight state are excluded.
+
+### Experimental cargo recovery
+
+Back up `BoardingPass` and use a fresh solo test run. With autosave enabled, select a flight and let two consecutive samples agree. Route, passenger, gate and cargo data go to `Saves/board-*.csv`. These files accumulate. Disabling autosave stops sampling.
+
+Re-enter the same flight with empty hands and no inspection underway. Press **F7** to check the previous session. Press **F7** again within five seconds to try restoring ties on uniquely matched loose luggage. A different route, roster, inspection record or item set blocks recovery. **The mod cannot recreate flights or passengers. Physical placement and payout have not been verified.**
 
 ### Installation
-
-### Cargo recording experiment
-
-Back up the full `BoardingPass` directory and start a fresh solo test. Enable daily autosave, secure luggage before takeoff and wait about three seconds. Two matching samples of a changed layout trigger a new `Saves/cargo-day*.csv` file. Files accumulate until removed. Turning off autosave also stops recording. CSV files cannot be loaded as saves.
 
 This branch has only been tested with simulated game state. The previous beta was tested on Steam Windows x64 Demo `v1.0.0-69052845` (build `27809580`). Try an empty slot after game updates.
 

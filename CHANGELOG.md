@@ -1,5 +1,12 @@
 # 更新记录 / Changelog
 
+## v1.1.0-alpha.2 (开发中 / Unreleased)
+
+- 选定航班后，在同一份记录中保存航点、天气、乘客、安检请求和行李，保留上一份可用记录。<br>
+  Capture route, weather, passengers, gate requests and cargo together. Keep the previous usable checkpoint.
+- F7 双确认，仅在记录匹配时尝试回写行李固定字段。尚未实机验证，不能重建航班或乘客。<br>
+  Double-confirm with F7 to try applying matching cargo ties. No in-game validation or route and passenger recreation yet.
+
 ## v1.1.0-alpha.1 (开发中 / Unreleased)
 
 - 记录行李类型、批次、格位、固定和转向状态，以及航班合同索引与航线种子。<br>
